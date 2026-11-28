@@ -277,6 +277,7 @@ body.open #panel{transform:none}
   .shead,.srow{grid-template-columns:22px 58px minmax(0,1fr) 52px 18px;gap:6px}
   #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:86vh;border-left:0;border-top:1px solid var(--rule-strong);border-radius:14px 14px 0 0;transform:translateY(101%);padding:24px 20px 20px}
   body.open #panel{transform:none}
+  #panel:before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--rule-strong)}
   .foot{flex-wrap:wrap;gap:12px}
   .mn{grid-template-columns:64px minmax(0,1fr);gap:12px}
 }
@@ -1187,6 +1188,35 @@ $id("sadd").onclick=function(){
 };
 $id("pclose").onclick=closeP;
 $id("ov").onclick=closeP;
+/* phones: drag the sheet down to close it */
+(function(){
+  var p=$id("panel"), s=null;
+  p.addEventListener("touchstart",function(e){
+    if(!matchMedia("(max-width:760px)").matches||p.scrollTop>0||e.touches.length>1||e.target.closest("textarea,select")){s=null;return}
+    var t=e.touches[0];s={y0:t.clientY,x0:t.clientX,dy:0,drag:false,ly:t.clientY,lt:e.timeStamp,v:0};
+  },{passive:true});
+  p.addEventListener("touchmove",function(e){
+    if(!s)return;
+    var t=e.touches[0], dy=t.clientY-s.y0;
+    if(!s.drag){
+      if(dy<0||Math.abs(t.clientX-s.x0)>Math.abs(dy)){s=null;return}
+      if(dy<8)return;
+      s.drag=true;s.y0+=8;p.style.transition="none";
+    }
+    e.preventDefault();
+    var dt=e.timeStamp-s.lt;
+    if(dt>0){s.v=.6*((t.clientY-s.ly)/dt)+.4*s.v;s.ly=t.clientY;s.lt=e.timeStamp}
+    s.dy=Math.max(0,t.clientY-s.y0);
+    p.style.transform="translateY("+s.dy+"px)";
+  },{passive:false});
+  function end(){
+    if(!s||!s.drag){s=null;return}
+    var shut=s.dy>Math.min(140,p.offsetHeight*.3)||s.v>.6;s=null;   /* past ~30% of the sheet, or a quick flick */
+    p.style.transition="";p.style.transform="";
+    if(shut)closeP();
+  }
+  p.addEventListener("touchend",end);p.addEventListener("touchcancel",end);
+})();
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&document.body.classList.contains("open"))closeP();
 });
