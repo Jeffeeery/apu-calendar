@@ -143,7 +143,7 @@ h1{margin:0;display:flex;align-items:flex-start;gap:16px}
 .tbl tr.off td{background:rgba(25,24,20,.03)}
 /* panel */
 #ov{position:fixed;inset:0;background:rgba(25,24,20,.26);opacity:0;pointer-events:none;transition:opacity .18s;z-index:20}
-body.open{overflow:hidden}
+body.open{position:fixed;left:0;right:0;overflow:hidden}
 body.open #ov{opacity:1;pointer-events:auto}
 #panel{position:fixed;z-index:21;top:0;right:0;bottom:0;width:400px;max-width:100%;background:var(--paper-2);border-left:1px solid var(--rule-strong);transform:translateX(101%);transition:transform .22s ease;display:flex;flex-direction:column;gap:24px;padding:32px 28px 24px;overflow:auto;overscroll-behavior:contain}
 body.open #panel{transform:none}
@@ -983,15 +983,22 @@ function openDay(id){
   upd();
   $id("pday").hidden=false;$id("psubs").hidden=true;$id("psync").hidden=true;
   closeForm();renderMy();
-  document.body.classList.add("open");
+  openP();
   setTimeout(function(){$id("note").focus()},60);
 }
 function upd(){
   var r=store.notes[cur];
   $id("pupd").textContent=r&&r.updated?"Saved "+new Date(r.updated).toLocaleString():"Not saved yet";
 }
+/* iOS ignores overflow:hidden on body for touch scrolling, so pin the page in place while the sheet is open */
+var lockY=0;
+function openP(){
+  var b=document.body;
+  if(b.classList.contains("open"))return;
+  lockY=window.scrollY;b.style.top=-lockY+"px";b.classList.add("open");
+}
 function closeP(){
-  document.body.classList.remove("open");
+  document.body.classList.remove("open");document.body.style.top="";window.scrollTo(0,lockY);
   var c=cur,subs=!$id("psubs").hidden,sy=!$id("psync").hidden;cur=null;closeForm();
   if(sy)$id("syncbtn").focus();
   else if(subs){var m=$id("msub");if(m)m.focus()}
@@ -1145,7 +1152,7 @@ function openSubjects(){
   $id("pwk").textContent="Academic year 2026/27";
   $id("ptitle").textContent="Subjects";
   renderSubs();
-  document.body.classList.add("open");
+  openP();
 }
 function renderSubs(){
   var h='<div class="shead"><span></span><span>Code</span><span>Name</span><span>Sem</span><span></span></div>';
@@ -1401,7 +1408,7 @@ function openSync(){
   $id("pday").hidden=true;$id("psubs").hidden=true;$id("psync").hidden=false;
   $id("pwk").textContent="Phone and laptop";
   $id("ptitle").textContent="Sync";
-  document.body.classList.add("open");
+  openP();
 }
 $id("syncbtn").onclick=openSync;
 window.APUCAL={
